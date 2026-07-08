@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Super Quiz o Komputerach</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            margin: 0;
+            background-color: #eef2f7;
+            animation: fadeIn 0.8s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        header {
+            background: linear-gradient(135deg, #4a6cf7, #6a8bff);
+            color: white;
+            padding: 25px;
+            text-align: center;
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 30px auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .question {
+            margin-bottom: 25px;
+            padding: 20px;
+            background-color: #f9fbff;
+            border-radius: 10px;
+            border-left: 5px solid #4a6cf7;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            animation: fadeIn 0.6s ease-in-out;
+        }
+
+        .question img {
+            width: 65px;
+            height: 65px;
+        }
+
+        button {
+            background: #4a6cf7;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+
+        button:hover {
+            background: #3a56d4;
+        }
+
+        #timer {
+            font-size: 22px;
+            font-weight: bold;
+            color: #4a6cf7;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        #result {
+            margin-top: 25px;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .correct {
+            color: #1e8c3a;
+        }
+
+        .wrong {
+            color: #d43a3a;
+        }
+
+        .medal {
+            width: 120px;
+            display: block;
+            margin: 20px auto;
+        }
+
+        @media (max-width: 600px) {
+            .question {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .question img {
+                width: 55px;
+                height: 55px;
+            }
+            button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<header>🖥️ Super Quiz o Komputerach</header>
+
+<div class="container" id="startScreen">
+    <h2>Ustawienia quizu</h2>
+
+    <label><strong>Liczba pytań:</strong></label><br>
+    <select id="questionCount">
+        <option value="5">5 pytań</option>
+        <option value="10">10 pytań</option>
+        <option value="15">15 pytań</option>
+    </select><br><br>
+
+    <label><strong>Czas na quiz:</strong></label><br>
+    <select id="timeSelect">
+        <option value="15">15 sekund</option>
+        <option value="30">30 sekund</option>
+        <option value="60">60 sekund</option>
+    </select><br><br>
+
+    <button onclick="startQuiz()">START</button>
+</div>
+
+<div class="container" id="quizScreen" style="display:none;">
+    <div id="timer">⏳ Czas: <span id="time">0</span> sekund</div>
+    <div id="questions"></div>
+    <button onclick="finishQuiz()">Sprawdź odpowiedzi</button>
+</div>
+
+<div class="container" id="resultScreen" style="display:none;">
+    <div id="result"></div>
+    <button onclick="restartQuiz()">Uruchom ponownie</button>
+</div>
+
+<script>
+    const allQuestions = [
+        { img: "https://cdn-icons-png.flaticon.com/512/2920/2920277.png", q: "Co jest urządzeniem wejścia?", a: ["Monitor", "Klawiatura", "Głośnik"], correct: 1 },
+        { img: "https://cdn-icons-png.flaticon.com/512/424/424062.png", q: "Co jest sercem komputera?", a: ["Dysk twardy", "Procesor (CPU)", "Mysz"], correct: 1 },
+        { img: "https://cdn-icons-png.flaticon.com/512/2885/2885433.png", q: "Co oznacza RAM?", a: ["Random Access Memory", "Readable Active Monitor", "Rapid Action Mouse"], correct: 0 },
+        { img: "https://cdn-icons-png.flaticon.com/512/732/732245.png", q: "Które jest systemem operacyjnym?", a: ["Windows 10", "Word", "Chrome"], correct: 0 },
+        { img: "https://cdn-icons-png.flaticon.com/512/3064/3064197.png", q: "Które hasło jest bezpieczne?", a: ["123456", "kot", "K0mpUt3r!2024"], correct: 2 },
+        { img: "https://cdn-icons-png.flaticon.com/512/1829/1829586.png", q: "Co to jest GPU?", a: ["Karta graficzna", "Procesor", "Pamięć RAM"], correct: 0 },
+        { img: "https://cdn-icons-png.flaticon.com/512/1995/1995574.png", q: "Co robi mysz komputerowa?", a: ["Wyświetla obraz", "Steruje kursorem", "Przechowuje dane"], correct: 1 },
+        { img: "https://cdn-icons-png.flaticon.com/512/1048/1048949.png", q: "Co to jest firewall?", a: ["Program antywirusowy", "Zabezpieczenie sieci", "Rodzaj kabla"], correct: 1 },
+        { img: "https://cdn-icons-png.flaticon.com/512/906/906343.png", q: "Co to jest internet?", a: ["Sieć komputerów", "Program", "System operacyjny"], correct: 0 },
+        { img: "https://cdn-icons-png.flaticon.com/512/1828/1828506.png", q: "Co to jest plik .exe?", a: ["Obraz", "Program", "Dokument"], correct: 1 },
+        { img: "https://cdn-icons-png.flaticon.com/512/1828/1828665.png", q: "Co robi klawiatura?", a: ["Wprowadza dane", "Wyświetla obraz", "Przechowuje pliki"], correct: 0 },
+        { img: "https://cdn-icons-png.flaticon.com/512/1828/1828859.png", q: "Co to jest monitor?", a: ["Urządzenie wyjścia", "Procesor", "Pamięć"], correct: 0 },
+        { img: "https://cdn-icons-png.flaticon.com/512/1828/1828970.png", q: "Co to jest folder?", a: ["Miejsce na pliki", "Program", "System"], correct: 0 },
+        { img: "https://cdn-icons-png.flaticon.com/512/1828/1828961.png", q: "Co to jest pendrive?", a: ["Pamięć przenośna", "Monitor", "Procesor"], correct: 0 },
+        { img: "https://cdn-icons-png.flaticon.com/512/1828/1828978.png", q: "Co to jest hasło?", a: ["Ochrona dostępu", "Program", "Plik"], correct: 0 }
+    ];
+
+    let selectedQuestions = [];
+    let timeLeft = 0;
+    let timer = null;
+
+    function startQuiz() {
+        const count = parseInt(document.getElementById("questionCount").value);
+        timeLeft = parseInt(document.getElementById("timeSelect").value);
+
+        selectedQuestions = allQuestions
+            .slice()
+            .sort(() => Math.random() - 0.5)
+            .slice(0, count);
+
+        document.getElementById("startScreen").style.display = "none";
+        document.getElementById("quizScreen").style.display = "block";
+
+        document.getElementById("time").textContent = timeLeft;
+
+        if (timer) clearInterval(timer);
+        timer = setInterval(() => {
+            timeLeft--;
+            document.getElementById("time").textContent = timeLeft;
+            if (timeLeft <= 0) {
+                finishQuiz();
+            }
+        }, 1000);
+
+        loadQuestions();
+    }
+
+    function loadQuestions() {
+        const qDiv = document.getElementById("questions");
+        qDiv.innerHTML = "";
+
+        selectedQuestions.forEach((q, index) => {
+            qDiv.innerHTML += `
+                <div class="question">
+                    <img src="${q.img}">
+                    <div>
+                        <p><strong>${index + 1}. ${q.q}</strong></p>
+                        ${q.a.map((ans, i) =>
+                            `<label><input type="radio" name="q${index}" value="${i}"> ${ans}</label><br>`
+                        ).join("")}
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    function finishQuiz() {
+        if (timer) {
+            clearInterval(timer);
+            timer = null;
+        }
+
+        let score = 0;
+        let feedback = "";
+
+        selectedQuestions.forEach((q, index) => {
+            const selected = document.querySelector(`input[name="q${index}"]:checked`);
+            if (selected && parseInt(selected.value) === q.correct) {
+                score++;
+                feedback += `<p class="correct">${index + 1}. ✔ dobra odpowiedź</p>`;
+            } else {
+                feedback += `<p class="wrong">${index + 1}. ✘ zła odpowiedź</p>`;
+            }
+        });
+
+        let medal = "";
+        if (score === selectedQuestions.length) {
+            medal = '<img class="medal" src="https://cdn-icons-png.flaticon.com/512/2583/2583343.png">';
+        } else if (score >= selectedQuestions.length * 0.6) {
+            medal = '<img class="medal" src="https://cdn-icons-png.flaticon.com/512/2583/2583313.png">
